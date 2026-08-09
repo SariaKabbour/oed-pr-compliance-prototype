@@ -112,54 +112,15 @@ thisPart123
 
 Do not paste the complete Google Sheet URL.
 
-## Using a Different GitHub Username Column
+## GitHub Username Column
 
-By default, `scripts/check-cla.js` searches for a column header containing `GitHub` together with `username`, `user`, or `handle`.
-
-Examples that should work without changing the code:
-
-- `GitHub username`
-- `GitHub user`
-- `GitHub handle`
-
-If the Google Sheet uses a completely different column name, replace this code in `scripts/check-cla.js`:
-
-```js
-const githubColumnIndex = headers.findIndex((header) => {
-  const normalizedHeader = normalize(header);
-
-  return (
-    normalizedHeader.includes("github") &&
-    (
-      normalizedHeader.includes("username") ||
-      normalizedHeader.includes("user") ||
-      normalizedHeader.includes("handle")
-    )
-  );
-});
-```
-
-With:
-
-```js
-const githubColumnIndex = headers.findIndex((header) => {
-  return normalize(header) === normalize("Exact Sheet Column Name");
-});
-```
-
-Replace `"Exact Sheet Column Name"` with the column header used in the Google Sheet.
+`scripts/check-cla.js` looks for a Google Sheet column whose header contains both `GitHub` and `username` (case-insensitive).
 
 For example:
 
-```js
-const githubColumnIndex = headers.findIndex((header) => {
-  return normalize(header) === normalize("Contributor GitHub Account");
-});
-```
+- `GitHub username`
+- `Contributor GitHub Username`
 
-## Security Notes
+If the Sheet uses a different column name, the script must be updated accordingly.
 
-- Never commit the service account JSON key to the repository.
-- Never paste the key into an issue, pull request, comment, screenshot, or workflow log.
-- If the key is exposed, delete it from the Google Cloud service account and create a new key.
-- Give the service account only the permissions required to read the CLA response sheet.
+
