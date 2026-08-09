@@ -1,5 +1,3 @@
-const { google } = require("googleapis");
-
 // Expected Google Sheet headers.
 const TIMESTAMP_COLUMN = "Timestamp";
 const GITHUB_USERNAME_COLUMN =
@@ -40,7 +38,23 @@ function normalizeHeader(value) {
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+// Check whether the CLA acknowledgment checkbox is selected in the PR body.
+function hasCheckedBox(prBody, label) {
+  const escapedLabel = escapeRegex(label);
 
+  // Normalize checked boxes such as [x], [ x ], and [X].
+  const normalizedPrBody = prBody.replace(
+    /\[\s*([xX])\s*\]/g,
+    "[$1]"
+  );
+
+  const regex = new RegExp(
+    `^[ \\t]*-[ \\t]+\\[[xX]\\][ \\t]+${escapedLabel}[ \\t]*$`,
+    "im"
+  );
+
+  return regex.test(normalizedPrBody);
+}
 // The template says to leave the field blank if there are no extra contributors.
 // This also handles common answers like "N/A" or "none".
 function isIgnoredContributorValue(value) {
@@ -209,8 +223,33 @@ async function main() {
   // GitHub username of the person who opened the pull request.
   const prAuthor = normalizeUsername(requiredEnv("GITHUB_LOGIN"));
 
-  // Pull request body, used to read additional contributor usernames.
+  // Pull request body used to verify the CLA acknowledgment
+  // and read additional contributor usernames.
   const prBody = process.env.PR_BODY || "";
+
+  const claAcknowledgment =
+    "I acknowledge that I have signed the OED Contributor License Agreement.";
+
+  // Require the contributor to acknowledge the CLA before checking CLA dates.
+  if (!hasCheckedBox(prBody, claAcknowledgment)) {
+    console.error("CLA date verification cannot run yet.");
+    console.error("");
+    console.error(
+      'Check "I acknowledge that I have signed the OED Contributor License Agreement."'
+    );
+    console.error(
+      "After checking the box, save the pull request description. The CLA date verification will run again."
+    );
+
+    console.error(
+      "::error title=CLA Acknowledgment Required::Check the Contributor License Agreement acknowledgment box in the pull request description before CLA date verification can run."
+    );
+
+    process.exit(1);
+  }
+
+  // Load the Google Sheets client only after the CLA acknowledgment is confirmed.
+  const { google } = require("googleapis");
 
   // Google Sheet information passed from GitHub Actions secrets/environment.
   const spreadsheetId = requiredEnv("CLA_SHEET_ID");
