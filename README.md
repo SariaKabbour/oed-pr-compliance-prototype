@@ -14,4 +14,4 @@ The prototype includes:
 - `docs/ai-disclosure-validation-notes.md`
 - `docs/cla-verification-notes.md`
 - `docs/cla-date-verification-notes.md`
-- `docs/secrets-and-api-setup.md`
+- `docs/secrets-and-api-setup.md`a
